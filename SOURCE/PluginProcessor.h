@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Util/Juce_Header.h"
+#include "PROCESSORS/GRAIN/GrainShifterProcessor.h"
 
 class GrainMasterProcessor : public juce::AudioProcessor
                                , public juce::AudioProcessorValueTreeState::Listener
@@ -43,6 +44,8 @@ public:
     //==============================================================================
     juce::AudioProcessorValueTreeState& getAPVTS() { return apvts; }
 
+    GrainShifterProcessor* getGrainShifter();
+
     // Parameter listener callback
     void parameterChanged(const juce::String& parameterID, float newValue) override;
 
@@ -50,9 +53,15 @@ private:
     //==============================================================================
     juce::AudioProcessorValueTreeState apvts;
 
+    juce::AudioProcessorGraph        mGraph;
+    juce::AudioProcessorGraph::NodeID mAudioInputNodeID;
+    juce::AudioProcessorGraph::NodeID mAudioOutputNodeID;
+    juce::AudioProcessorGraph::NodeID mGrainShifterNodeID;
+
     juce::AudioProcessorValueTreeState::ParameterLayout _createParameterLayout();
     void _initParameterListeners();
     juce::AudioProcessor::BusesProperties _getBusesProperties();
+    void _buildGraph();
 
     //==============================================================================
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GrainMasterProcessor)

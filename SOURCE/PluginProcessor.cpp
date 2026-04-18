@@ -7,6 +7,7 @@ GrainMasterProcessor::GrainMasterProcessor()
     , apvts(*this, nullptr, "Parameters", _createParameterLayout())
 {
     _initParameterListeners();
+    _buildGraph();
 }
 
 GrainMasterProcessor::~GrainMasterProcessor()
@@ -80,13 +81,20 @@ void GrainMasterProcessor::changeProgramName(int index, const juce::String& newN
 //==============================================================================
 void GrainMasterProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
-    juce::ignoreUnused(sampleRate, samplesPerBlock);
-    // Initialize your audio processing components here
+    mGraph.enableAllBuses();
+
+    juce::AudioProcessor::BusesLayout layout;
+    layout.inputBuses.add  (juce::AudioChannelSet::stereo());
+    layout.outputBuses.add (juce::AudioChannelSet::stereo());
+    mGraph.setBusesLayout (layout);
+
+    mGraph.setPlayConfigDetails (2, 2, sampleRate, samplesPerBlock);
+    mGraph.prepareToPlay (sampleRate, samplesPerBlock);
 }
 
 void GrainMasterProcessor::releaseResources()
 {
-    // Release any resources when playback stops
+    mGraph.releaseResources();
 }
 
 bool GrainMasterProcessor::isBusesLayoutSupported(const BusesLayout& layouts) const
@@ -103,17 +111,8 @@ bool GrainMasterProcessor::isBusesLayoutSupported(const BusesLayout& layouts) co
 
 void GrainMasterProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
-    juce::ignoreUnused(midiMessages);
     juce::ScopedNoDenormals noDenormals;
-
-    auto totalNumInputChannels  = getTotalNumInputChannels();
-    auto totalNumOutputChannels = getTotalNumOutputChannels();
-
-    // Clear any output channels that don't contain input data
-    for (auto i = totalNumInputChannels; i < totalNumOutputChannels; ++i)
-        buffer.clear(i, 0, buffer.getNumSamples());
-
-    // Your audio processing code here
+    mGraph.processBlock (buffer, midiMessages);
 }
 
 //==============================================================================
@@ -157,21 +156,18 @@ void GrainMasterProcessor::parameterChanged(const juce::String& parameterID, flo
 juce::AudioProcessorValueTreeState::ParameterLayout GrainMasterProcessor::_createParameterLayout()
 {
     juce::AudioProcessorValueTreeState::ParameterLayout layout;
-
-    // Example parameter - add your own here
-    layout.add(std::make_unique<juce::AudioParameterFloat>(
-        "gain",           // Parameter ID
-        "Gain",           // Parameter name
-        juce::NormalisableRange<float>(0.0f, 1.0f, 0.01f),
-        0.5f));           // Default value
-
     return layout;
 }
 
 void GrainMasterProcessor::_initParameterListeners()
 {
-    // Register parameter listeners
-    apvts.addParameterListener("gain", this);
+}
+
+GrainShifterProcessor* GrainMasterProcessor::getGrainShifter()
+{
+    if (auto* node = mGraph.getNodeForId (mGrainShifterNodeID))
+        return dynamic_cast<GrainShifterProcessor*> (node->getProcessor());
+    return nullptr;
 }
 
 juce::AudioProcessor::BusesProperties GrainMasterProcessor::_getBusesProperties()
@@ -179,6 +175,28 @@ juce::AudioProcessor::BusesProperties GrainMasterProcessor::_getBusesProperties(
     return BusesProperties()
         .withInput("Input", juce::AudioChannelSet::stereo(), true)
         .withOutput("Output", juce::AudioChannelSet::stereo(), true);
+}
+
+void GrainMasterProcessor::_buildGraph()
+{
+    mGraph.clear();
+
+    mGraph.setBusesLayout ({ { juce::AudioChannelSet::stereo() },
+                             { juce::AudioChannelSet::stereo() } });
+
+    mAudioInputNodeID = mGraph.addNode (std::make_unique<juce::AudioProcessorGraph::AudioGraphIOProcessor> (
+        juce::AudioProcessorGraph::AudioGraphIOProcessor::audioInputNode))->nodeID;
+
+    mAudioOutputNodeID = mGraph.addNode (std::make_unique<juce::AudioProcessorGraph::AudioGraphIOProcessor> (
+        juce::AudioProcessorGraph::AudioGraphIOProcessor::audioOutputNode))->nodeID;
+
+    mGrainShifterNodeID = mGraph.addNode (std::make_unique<GrainShifterProcessor>())->nodeID;
+
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        mGraph.addConnection ({{ mAudioInputNodeID,    ch }, { mGrainShifterNodeID, ch }});
+        mGraph.addConnection ({{ mGrainShifterNodeID,  ch }, { mAudioOutputNodeID,  ch }});
+    }
 }
 
 //==============================================================================

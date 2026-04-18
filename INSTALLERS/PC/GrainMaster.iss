@@ -1,12 +1,12 @@
 #define MyAppName "GrainMaster"
-#define MyAppVersion "0.0.1"
+#define MyAppVersion "0.0.16"
 #define MyAppPublisher "recluse-audio"
 #define MyAppURL "https://recluse-audio.com"
 #define VST3Source SourcePath + "\..\..\BUILD\GrainMaster_artefacts\Release\VST3\GrainMaster.vst3"
 #define OutputDir SourcePath + "\BUILD"
 
 [Setup]
-AppId={DB052781-C71D-579B-8BB2-DA52BDFCE225}
+AppId={{DB052781-C71D-579B-8BB2-DA52BDFCE225}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher={#MyAppPublisher}

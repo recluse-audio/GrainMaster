@@ -38,9 +38,9 @@ add_custom_target(update_version_header
 
 # Plugin configuration
 juce_add_plugin(GrainMaster
-    COMPANY_NAME "YourCompanyName"
-    BUNDLE_ID com.yourcompany.grainmaster
-    PLUGIN_MANUFACTURER_CODE Manu
+    COMPANY_NAME "recluse-audio"
+    BUNDLE_ID com.recluse-audio.grainmaster
+    PLUGIN_MANUFACTURER_CODE Recl
     PLUGIN_CODE GRAI
     FORMATS ${FORMATS}
     PRODUCT_NAME "GrainMaster"
