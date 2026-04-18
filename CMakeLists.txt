@@ -56,6 +56,11 @@ juce_add_plugin(GrainMaster
 include(CMAKE/SOURCES.cmake)
 target_sources(GrainMaster PRIVATE ${SOURCES})
 
+target_include_directories(GrainMaster PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/SOURCE
+    ${CMAKE_CURRENT_SOURCE_DIR}/SUBMODULES/RD/SOURCE
+)
+
 # Make version header generation a dependency
 add_dependencies(GrainMaster update_version_header)
 
@@ -113,7 +118,11 @@ if(BUILD_TESTS OR TARGET Tests)
     include(CMAKE/SOURCES.cmake)
     target_sources(Tests PRIVATE ${TEST_SOURCES} ${SOURCES})
 
-    target_include_directories(Tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_include_directories(Tests PRIVATE
+        ${CMAKE_CURRENT_SOURCE_DIR}
+        ${CMAKE_CURRENT_SOURCE_DIR}/SOURCE
+        ${CMAKE_CURRENT_SOURCE_DIR}/SUBMODULES/RD/SOURCE
+    )
 
     target_link_libraries(Tests PRIVATE
         Catch2::Catch2WithMain
