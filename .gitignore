@@ -1,41 +1,61 @@
-# Prerequisites
-*.d
+# CMake artifacts
+CMakeLists.txt.user
+CMakeCache.txt
+CMakeFiles/
+Makefile
+cmake_install.cmake
+compile_commands.json
+CTestTestfile.cmake
+_deps/
 
-# Compiled Object files
-*.slo
-*.lo
-*.o
-*.obj
+# Build directory (keep .gitkeep)
+BUILD/*
+!BUILD/.gitkeep
 
-# Precompiled Headers
-*.gch
-*.pch
+# Installation artifacts
+Install/*
 
-# Linker files
-*.ilk
+# IDE configurations
+.idea/
+.vscode/
+cmake-build-*/
+.DS_Store
 
-# Debugger Files
-*.pdb
+# Packaging output
+packaging/Output/*
 
-# Compiled Dynamic libraries
-*.so
-*.dylib
-*.dll
+# VS Code workspace (optional - comment out if you want to track it)
+*.code-workspace
 
-# Fortran module files
-*.mod
-*.smod
+# Visual Studio
+.vs/
+out/
+*.user
+*.suo
+*.sln
+*.vcxproj
+*.vcxproj.filters
 
-# Compiled Static libraries
-*.lai
-*.la
-*.a
-*.lib
+# Xcode
+*.xcodeproj/
+*.xcworkspace/
+DerivedData/
 
-# Executables
-*.exe
-*.out
-*.app
+# Python
+__pycache__/
+*.pyc
+*.pyo
 
-# debug information files
-*.dwo
+# Signed build output
+SIGNED/PC/OUTPUT/
+SIGNED/MAC/OUTPUT/
+
+# Installer build output
+INSTALLERS/PC/BUILD/
+
+# Release packages
+RELEASE/
+
+# Operating system
+.DS_Store
+Thumbs.db
