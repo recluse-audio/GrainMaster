@@ -24,18 +24,49 @@ GrainMasterEditor::GrainMasterEditor(GrainMasterProcessor& p)
     mThresholdLabel->setJustificationType(juce::Justification::centred);
     addAndMakeVisible(mThresholdLabel.get());
 
+    mPitchWindowSizeBox = std::make_unique<juce::ComboBox>("pitch_window_size_box");
+    addAndMakeVisible(mPitchWindowSizeBox.get());
+
+    mPitchWindowSizeLabel = std::make_unique<juce::Label>("pitch_window_size_label", "Pitch Window Size");
+    mPitchWindowSizeLabel->setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(mPitchWindowSizeLabel.get());
+
+    mPitchHopSizeBox = std::make_unique<juce::ComboBox>("pitch_hop_size_box");
+    addAndMakeVisible(mPitchHopSizeBox.get());
+
+    mPitchHopSizeLabel = std::make_unique<juce::Label>("pitch_hop_size_label", "Pitch Hop Size");
+    mPitchHopSizeLabel->setJustificationType(juce::Justification::centred);
+    addAndMakeVisible(mPitchHopSizeLabel.get());
+
+    auto populateChoices = [](juce::ComboBox& box, juce::AudioProcessorValueTreeState& apvts, const juce::String& paramID)
+    {
+        if (auto* choiceParam = dynamic_cast<juce::AudioParameterChoice*>(apvts.getParameter(paramID)))
+            box.addItemList(choiceParam->choices, 1);
+    };
+
     if (auto* shifter = mProcessor.getGrainShifter())
     {
+        auto& childApvts = shifter->getAPVTS();
+
+        populateChoices(*mPitchWindowSizeBox, childApvts, "pitch_window_size");
+        populateChoices(*mPitchHopSizeBox,    childApvts, "pitch_hop_size");
+
         mShiftRatioAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-            shifter->getAPVTS(), "shift_ratio", *mShiftRatioSlider);
+            childApvts, "shift_ratio", *mShiftRatioSlider);
 
         mThresholdAttachment = std::make_unique<juce::AudioProcessorValueTreeState::SliderAttachment>(
-            shifter->getAPVTS(), "pitch_threshold", *mThresholdSlider);
+            childApvts, "pitch_threshold", *mThresholdSlider);
+
+        mPitchWindowSizeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+            childApvts, "pitch_window_size", *mPitchWindowSizeBox);
+
+        mPitchHopSizeAttachment = std::make_unique<juce::AudioProcessorValueTreeState::ComboBoxAttachment>(
+            childApvts, "pitch_hop_size", *mPitchHopSizeBox);
     }
 
     startTimerHz(30);
 
-    setSize(500, 320);
+    setSize(560, 420);
 }
 
 GrainMasterEditor::~GrainMasterEditor()
@@ -59,17 +90,37 @@ void GrainMasterEditor::resized()
 
     mVersionLabel->setBounds(10, getHeight() - 20, 100, 12);
 
-    auto content = bounds.reduced(20).withTrimmedTop(60);
+    auto content = bounds.reduced(20).withTrimmedTop(60).withTrimmedBottom(24);
 
-    const int halfW = content.getWidth() / 2;
-    auto leftCol  = content.removeFromLeft(halfW);
-    auto rightCol = content;
+    const int rowHeight = content.getHeight() / 2;
+    auto topRow    = content.removeFromTop(rowHeight);
+    auto bottomRow = content;
 
-    mShiftRatioLabel->setBounds(leftCol.removeFromTop(24));
-    mShiftRatioSlider->setBounds(leftCol.withSizeKeepingCentre(140, 160));
+    auto layoutSliderCell = [](juce::Rectangle<int> cell, juce::Label& label, juce::Slider& slider)
+    {
+        label.setBounds(cell.removeFromTop(22));
+        slider.setBounds(cell.withSizeKeepingCentre(140, cell.getHeight()));
+    };
 
-    mThresholdLabel->setBounds(rightCol.removeFromTop(24));
-    mThresholdSlider->setBounds(rightCol.withSizeKeepingCentre(140, 160));
+    auto layoutComboCell = [](juce::Rectangle<int> cell, juce::Label& label, juce::ComboBox& combo)
+    {
+        const int comboW = 160;
+        const int comboH = 28;
+        const int labelH = 20;
+        const int blockH = labelH + 4 + comboH;
+        auto block = cell.withSizeKeepingCentre(comboW, blockH);
+        label.setBounds(block.removeFromTop(labelH));
+        block.removeFromTop(4);
+        combo.setBounds(block.removeFromTop(comboH));
+    };
+
+    const int halfW = topRow.getWidth() / 2;
+    layoutSliderCell(topRow.removeFromLeft(halfW), *mShiftRatioLabel, *mShiftRatioSlider);
+    layoutSliderCell(topRow,                       *mThresholdLabel,  *mThresholdSlider);
+
+    const int halfW2 = bottomRow.getWidth() / 2;
+    layoutComboCell(bottomRow.removeFromLeft(halfW2), *mPitchWindowSizeLabel, *mPitchWindowSizeBox);
+    layoutComboCell(bottomRow,                         *mPitchHopSizeLabel,    *mPitchHopSizeBox);
 }
 
 void GrainMasterEditor::timerCallback()
